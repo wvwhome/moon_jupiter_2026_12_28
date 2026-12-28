@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<!--
+  moon_jupiter_2026_12_28.html
+
+  The Moon, Mars and Jupiter on the night of December 28-29, 2026, drawn as seen from
+  one spot in Vermont. Set a start and stop time, then press Start to run the clock.
+  Self-contained: no internet needed. Positions are from NASA/JPL Horizons (fetched
+  12/28/26), shifted from the Earth's center to the site in SITE below.
+  Copied from moon_jupiter_2026_12_26.html.
+
+  Change History
+  12/28/26: Initial.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moon, Mars and Jupiter, December 28–29, 2026</title>
+<style>
+  :root { --snow:#e4ebf2; --drift:#d3dde8; --line:#a9b8ca; --ink:#16213a; --soft:#4a5a75; --lake:#24508a; --alert:#9c2f12; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--snow); color:var(--ink); color-scheme:light;
+         font:400 1rem/1.5 Bahnschrift,"DIN Alternate","Avenir Next",Avenir,"Segoe UI",sans-serif; }
+  .stage { position:relative; height:clamp(340px,58vh,640px); background:#0b1230; color:#fff; overflow:hidden; }
+  .stage canvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
+  .over { position:absolute; left:clamp(16px,3vw,40px); top:clamp(12px,2.4vw,28px); pointer-events:none; text-shadow:0 1px 6px rgba(8,14,38,.55); }
+  h1 { font-size:1.0625rem; font-weight:400; margin:0; }
+  .clock { font-size:clamp(2.4rem,6vw,4.25rem); line-height:1.05; font-weight:600; font-stretch:85%; font-variant-numeric:tabular-nums; }
+  .over p { margin:.2rem 0 0; }
+  main { max-width:1240px; margin:0 auto; padding:0 clamp(16px,3vw,40px) 48px; }
+  .controls { display:flex; flex-wrap:wrap; gap:14px 18px; align-items:end; padding:20px 0 14px; }
+  .field { display:grid; gap:4px; font-size:.9375rem; color:var(--soft); }
+  input[type=datetime-local], select, button { font:inherit; font-size:1rem; color:var(--ink); min-height:44px; border:1px solid var(--line); background:#fff; border-radius:4px; padding:6px 10px; }
+  button { cursor:pointer; }
+  button:hover { border-color:var(--ink); }
+  #run { background:var(--ink); color:#fff; border-color:var(--ink); font-size:1.1875rem; font-weight:600; min-width:7.5rem; }
+  #run:hover { background:var(--lake); border-color:var(--lake); }
+  :focus-visible { outline:3px solid #2f6fd0; outline-offset:2px; }
+  .check { display:flex; align-items:center; gap:8px; min-height:44px; }
+  .check input { width:20px; height:20px; accent-color:var(--ink); }
+  #msg { color:var(--alert); margin:0 0 10px; }
+  #msg:empty { display:none; }
+  .chart { position:relative; height:170px; border-radius:4px; overflow:hidden; }
+  .chart:focus-within { outline:3px solid #2f6fd0; outline-offset:2px; }
+  .chart canvas { position:absolute; inset:0; width:100%; height:100%; }
+  .chart input { position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:ew-resize; }
+  .under { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 24px; color:var(--soft); font-size:.9375rem; margin-top:8px; }
+  .under p { margin:0; }
+  .key { display:flex; gap:18px; color:var(--ink); }
+  .key span::before { content:""; display:inline-block; width:22px; height:8px; margin-right:7px; vertical-align:middle; border:1px solid var(--ink); border-radius:2px; }
+  .key .moon::before { background:#f6f3e6; } .key .jupiter::before { background:#ffd98a; } .key .mars::before { background:#ff8a5c; }
+  .cols { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); gap:36px clamp(28px,5vw,72px); margin-top:30px; }
+  h2 { font-size:1.375rem; font-weight:600; line-height:1.25; margin:0 0 8px; }
+  h2:not(:first-child) { margin-top:30px; }
+  table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+  th, td { text-align:left; padding:8px 12px 8px 0; border-bottom:1px solid var(--line); font-weight:400; vertical-align:top; }
+  thead th { color:var(--soft); font-size:.9375rem; }
+  tbody th { font-weight:600; }
+  td.n, th.n { text-align:right; }
+  .times { list-style:none; margin:0; padding:0; }
+  .times button { display:grid; grid-template-columns:6.6rem 1fr; width:100%; text-align:left; background:none; border:0; border-bottom:1px solid var(--line); border-radius:0; padding:8px 0; }
+  .times button:hover { background:var(--drift); }
+  .times time { font-weight:600; font-variant-numeric:tabular-nums; }
+  .note { max-width:68ch; }
+  @media (max-width:820px) { .cols { grid-template-columns:minmax(0,1fr); } }
+  @media (max-width:520px) { th, td { padding-right:8px; font-size:.9375rem; } #run { flex:1; } }
+</style>
+</head>
+<body>
+<div class="stage">
+  <canvas id="sky" role="img" aria-label="The Moon, Jupiter, Regulus and Mars in the sky at the time shown"></canvas>
+  <div class="over">
+    <h1>Moon, Mars and Jupiter from Vermont</h1>
+    <div class="clock" id="clock"></div>
+    <p id="day"></p>
+    <p id="look"></p>
+    <p id="moonaz"></p>
+  </div>
+</div>
+
+<main>
+  <div class="controls">
+    <label class="field">Start time <input type="datetime-local" id="from"></label>
+    <label class="field">Stop time <input type="datetime-local" id="to"></label>
+    <button id="run" type="button">Start</button>
+    <button id="now" type="button">Show now</button>
+    <label class="field">Speed
+      <select id="speed">
+        <option value="1">Real time</option>
+        <option value="60">1 min per second</option>
+        <option value="300">5 min per second</option>
+        <option value="900" selected>15 min per second</option>
+        <option value="1800">30 min per second</option>
+      </select></label>
+    <label class="field">View
+      <select id="view">
+        <option value="wide">All three</option>
+        <option value="close">Jupiter and Regulus</option>
+      </select></label>
+    <label class="check"><input type="checkbox" id="loop"> Repeat</label>
+  </div>
+  <p id="msg" role="alert"></p>
+
+  <div class="chart">
+    <canvas id="chart"></canvas>
+    <input type="range" id="scrub" step="60000" aria-label="Time">
+  </div>
+  <div class="under">
+    <p>Height above the horizon. Drag across it to set the time.</p>
+    <p class="key"><span class="moon">Moon</span><span class="jupiter">Jupiter</span><span class="mars">Mars</span></p>
+  </div>
+
+  <div class="cols">
+    <section>
+      <h2>How far apart</h2>
+      <table>
+        <thead><tr><th scope="col">Between</th><th scope="col" class="n">Degrees</th><th scope="col" class="n">Arcseconds</th><th scope="col" class="n">Moon widths</th></tr></thead>
+        <tbody id="gaps"></tbody>
+      </table>
+      <h2>Where to look</h2>
+      <table>
+        <thead><tr><th scope="col">Object</th><th scope="col">Height</th><th scope="col">Azimuth</th><th scope="col">Rises</th><th scope="col">Sets</th></tr></thead>
+        <tbody id="where"></tbody>
+      </table>
+    </section>
+    <section>
+      <h2>Times for your location</h2>
+      <ul class="times" id="times"></ul>
+    </section>
+  </div>
+
+  <h2 style="margin-top:36px">What changed since December 26</h2>
+  <p class="note" id="note"></p>
+  <p class="note">All times are Eastern Standard Time. Azimuth is measured clockwise from true north: east is 90°, south 180°, west 270°. Positions come from NASA/JPL Horizons and are worked out for <span id="site"></span>. Hills and trees will delay the rise times.</p>
+</main>
+
+<script>
+const version_id = '12/28/26 A';
+console.log('start moon_jupiter_2026_12_28.html version:', version_id);
+
+const SITE = { lat: 44.18, lon: -73.22, elev: 60 };
+// ---- positions -------------------------------------------------------------
+// Earth-centred apparent places from NASA/JPL Horizons, every 30 minutes.
+// Columns: right ascension (deg), declination (deg), distance (km); the Moon also has
+// lit fraction (%), apparent diameter (arcsec) and direction away from the Sun (deg).
+const D2R = Math.PI / 180, R2D = 180 / Math.PI, AU = 149597870.7;
+const EST = -5 * 3600e3;
+const DATA0 = Date.UTC(2026, 11, 28, 21, 0), STEP = 30 * 60e3;
+const EPH = {
+  sun: [[277.76993,-23.24542,147114211],[277.793,-23.24428,147114131],[277.81607,-23.24313,147114052],[277.83913,-23.24198,147113972],[277.8622,-23.24083,147113893],[277.88527,-23.23968,147113815],[277.90833,-23.23852,147113736],[277.9314,-23.23735,147113658],[277.95446,-23.23619,147113581],[277.97753,-23.23502,147113504],[278.00059,-23.23385,147113427],[278.02366,-23.23267,147113350],[278.04672,-23.23149,147113274],[278.06979,-23.23031,147113199],[278.09285,-23.22912,147113123],[278.11591,-23.22793,147113048],[278.13897,-23.22674,147112974],[278.16204,-23.22554,147112899],[278.1851,-23.22434,147112826],[278.20816,-23.22314,147112752],[278.23122,-23.22194,147112679],[278.25428,-23.22073,147112606],[278.27734,-23.21951,147112533],[278.3004,-23.2183,147112461],[278.32346,-23.21708,147112390],[278.34652,-23.21585,147112318],[278.36958,-23.21463,147112247],[278.39264,-23.2134,147112176],[278.4157,-23.21216,147112106],[278.43876,-23.21093,147112036],[278.46182,-23.20969,147111967],[278.48487,-23.20844,147111897],[278.50793,-23.2072,147111828],[278.53099,-23.20595,147111760],[278.55404,-23.20469,147111692],[278.5771,-23.20344,147111624],[278.60015,-23.20218,147111556],[278.62321,-23.20091,147111489],[278.64626,-23.19965,147111422],[278.66932,-23.19838,147111356],[278.69237,-23.1971,147111290],[278.71543,-23.19582,147111224],[278.73848,-23.19454,147111159],[278.76153,-23.19326,147111094],[278.78458,-23.19197,147111029],[278.80764,-23.19068,147110965],[278.83069,-23.18939,147110901],[278.85374,-23.18809,147110837],[278.87679,-23.18679,147110774],[278.89984,-23.18549,147110711],[278.92289,-23.18418,147110648],[278.94594,-23.18287,147110586],[278.96899,-23.18155,147110524],[278.99204,-23.18024,147110462],[279.01509,-23.17892,147110401],[279.03814,-23.17759,147110340],[279.06119,-23.17626,147110280],[279.08423,-23.17493,147110220],[279.10728,-23.1736,147110160],[279.13033,-23.17226,147110100],[279.15337,-23.17092,147110041]],
+  moon: [[163.90834,4.76166,373431,70.27,1919.3,293.29],[164.16617,4.62911,373556,70.05,1918.7,293.32],[164.42372,4.49657,373681,69.84,1918,293.35],[164.681,4.36403,373807,69.63,1917.4,293.38],[164.93801,4.23149,373933,69.41,1916.7,293.41],[165.19474,4.09896,374058,69.2,1916.1,293.44],[165.45122,3.96645,374184,68.98,1915.5,293.46],[165.70743,3.83394,374310,68.77,1914.8,293.49],[165.96338,3.70145,374436,68.55,1914.2,293.52],[166.21907,3.56898,374562,68.34,1913.5,293.54],[166.47452,3.43653,374688,68.12,1912.9,293.57],[166.72971,3.30411,374815,67.91,1912.2,293.59],[166.98465,3.17171,374941,67.69,1911.6,293.62],[167.23935,3.03934,375067,67.47,1910.9,293.64],[167.49381,2.90701,375194,67.26,1910.3,293.66],[167.74804,2.77471,375320,67.04,1909.7,293.68],[168.00202,2.64245,375447,66.83,1909,293.7],[168.25578,2.51022,375574,66.61,1908.4,293.72],[168.5093,2.37804,375700,66.39,1907.7,293.74],[168.7626,2.24591,375827,66.17,1907.1,293.76],[169.01568,2.11383,375954,65.96,1906.4,293.78],[169.26853,1.98179,376081,65.74,1905.8,293.79],[169.52117,1.84981,376207,65.52,1905.2,293.81],[169.7736,1.71789,376334,65.3,1904.5,293.82],[170.02581,1.58602,376461,65.08,1903.9,293.84],[170.27781,1.45421,376588,64.87,1903.2,293.85],[170.52961,1.32247,376715,64.65,1902.6,293.87],[170.78121,1.19079,376842,64.43,1901.9,293.88],[171.03261,1.05918,376969,64.21,1901.3,293.89],[171.28381,0.92765,377096,63.99,1900.7,293.9],[171.53482,0.79618,377223,63.77,1900,293.91],[171.78564,0.66479,377349,63.55,1899.4,293.92],[172.03627,0.53348,377476,63.33,1898.7,293.93],[172.28671,0.40225,377603,63.11,1898.1,293.94],[172.53698,0.27111,377730,62.89,1897.5,293.95],[172.78706,0.14004,377857,62.67,1896.8,293.96],[173.03697,0.00907,377984,62.45,1896.2,293.96],[173.28671,-0.12181,378111,62.23,1895.6,293.97],[173.53628,-0.25261,378237,62.02,1894.9,293.98],[173.78568,-0.3833,378364,61.8,1894.3,293.98],[174.03491,-0.5139,378491,61.57,1893.7,293.99],[174.28399,-0.6444,378617,61.35,1893,293.99],[174.5329,-0.7748,378744,61.13,1892.4,293.99],[174.78166,-0.9051,378871,60.91,1891.8,293.99],[175.03027,-1.03529,378997,60.69,1891.1,294],[175.27872,-1.16537,379123,60.47,1890.5,294],[175.52703,-1.29534,379250,60.25,1889.9,294],[175.7752,-1.4252,379376,60.03,1889.2,294],[176.02322,-1.55494,379502,59.81,1888.6,293.99],[176.27111,-1.68457,379629,59.59,1888,293.99],[176.51886,-1.81408,379755,59.37,1887.4,293.99],[176.76648,-1.94346,379881,59.15,1886.7,293.99],[177.01396,-2.07272,380007,58.93,1886.1,293.98],[177.26132,-2.20186,380132,58.71,1885.5,293.98],[177.50856,-2.33087,380258,58.49,1884.9,293.97],[177.75567,-2.45974,380384,58.27,1884.2,293.97],[178.00267,-2.58849,380509,58.05,1883.6,293.96],[178.24955,-2.7171,380635,57.82,1883,293.95],[178.49631,-2.84557,380760,57.6,1882.4,293.95],[178.74297,-2.97391,380885,57.38,1881.8,293.94],[178.98951,-3.1021,381010,57.16,1881.1,293.93]],
+  jupiter: [[149.16463,13.50443,694618922],[149.16363,13.50488,694581705],[149.16263,13.50532,694544501],[149.16163,13.50576,694507310],[149.16062,13.50621,694470131],[149.15962,13.50665,694432964],[149.15861,13.5071,694395810],[149.1576,13.50754,694358669],[149.15659,13.50799,694321539],[149.15558,13.50844,694284423],[149.15457,13.50888,694247319],[149.15356,13.50933,694210227],[149.15255,13.50978,694173148],[149.15153,13.51023,694136082],[149.15051,13.51067,694099028],[149.14949,13.51112,694061986],[149.14848,13.51157,694024957],[149.14745,13.51202,693987940],[149.14643,13.51247,693950936],[149.14541,13.51292,693913945],[149.14438,13.51338,693876965],[149.14336,13.51383,693839999],[149.14233,13.51428,693803045],[149.1413,13.51473,693766103],[149.14027,13.51519,693729173],[149.13924,13.51564,693692257],[149.13821,13.51609,693655352],[149.13718,13.51655,693618460],[149.13614,13.517,693581581],[149.1351,13.51746,693544714],[149.13407,13.51791,693507860],[149.13303,13.51837,693471018],[149.13199,13.51883,693434188],[149.13095,13.51928,693397371],[149.1299,13.51974,693360566],[149.12886,13.5202,693323774],[149.12781,13.52066,693286995],[149.12677,13.52112,693250227],[149.12572,13.52158,693213473],[149.12467,13.52204,693176731],[149.12362,13.5225,693140001],[149.12257,13.52296,693103284],[149.12151,13.52342,693066579],[149.12046,13.52388,693029887],[149.1194,13.52434,692993207],[149.11834,13.5248,692956540],[149.11728,13.52527,692919886],[149.11622,13.52573,692883244],[149.11516,13.52619,692846614],[149.1141,13.52666,692809998],[149.11304,13.52712,692773393],[149.11197,13.52759,692736802],[149.11091,13.52805,692700223],[149.10984,13.52852,692663657],[149.10877,13.52899,692627103],[149.1077,13.52945,692590562],[149.10663,13.52992,692554034],[149.10555,13.53039,692517518],[149.10448,13.53086,692481015],[149.1034,13.53132,692444525],[149.10233,13.53179,692408047]],
+  mars: [[162.24172,10.95386,140454876],[162.24489,10.95335,140429605],[162.24806,10.95284,140404337],[162.25123,10.95233,140379073],[162.25439,10.95182,140353812],[162.25754,10.95132,140328555],[162.2607,10.95081,140303301],[162.26385,10.95031,140278051],[162.26699,10.94981,140252804],[162.27013,10.94931,140227561],[162.27327,10.94881,140202322],[162.2764,10.94832,140177086],[162.27952,10.94783,140151853],[162.28265,10.94733,140126625],[162.28577,10.94684,140101399],[162.28888,10.94636,140076178],[162.29199,10.94587,140050959],[162.2951,10.94539,140025745],[162.2982,10.9449,140000534],[162.3013,10.94442,139975326],[162.30439,10.94394,139950122],[162.30748,10.94347,139924922],[162.31056,10.94299,139899726],[162.31364,10.94252,139874532],[162.31672,10.94204,139849343],[162.31979,10.94157,139824157],[162.32286,10.94111,139798975],[162.32592,10.94064,139773796],[162.32898,10.94017,139748621],[162.33203,10.93971,139723450],[162.33508,10.93925,139698282],[162.33813,10.93879,139673118],[162.34117,10.93833,139647957],[162.34421,10.93788,139622800],[162.34724,10.93742,139597647],[162.35027,10.93697,139572497],[162.35329,10.93652,139547352],[162.35631,10.93607,139522209],[162.35933,10.93563,139497071],[162.36234,10.93518,139471936],[162.36534,10.93474,139446804],[162.36835,10.9343,139421677],[162.37135,10.93386,139396553],[162.37434,10.93342,139371433],[162.37733,10.93298,139346316],[162.38031,10.93255,139321203],[162.3833,10.93212,139296094],[162.38627,10.93169,139270988],[162.38924,10.93126,139245887],[162.39221,10.93083,139220789],[162.39518,10.93041,139195694],[162.39813,10.92998,139170603],[162.40109,10.92956,139145517],[162.40404,10.92914,139120433],[162.40699,10.92872,139095354],[162.40993,10.92831,139070278],[162.41287,10.92789,139045206],[162.4158,10.92748,139020138],[162.41873,10.92707,138995073],[162.42165,10.92666,138970013],[162.42457,10.92626,138944956]]
+};
+const DATA1 = DATA0 + (EPH.moon.length - 1) * STEP;
+const STAR = { ra: 152.452, dec: 11.8345 };           // Regulus, position for Dec 2026
+
+function sample(rows, t) {                            // 4-point Lagrange interpolation
+  const x = (t - DATA0) / STEP;
+  const i = Math.max(1, Math.min(rows.length - 3, Math.floor(x))), f = x - i;
+  const w = [-f*(f-1)*(f-2)/6, (f+1)*(f-1)*(f-2)/2, -(f+1)*f*(f-2)/2, (f+1)*f*(f-1)/6];
+  return rows[i].map((_, c) => w[0]*rows[i-1][c] + w[1]*rows[i][c] + w[2]*rows[i+1][c] + w[3]*rows[i+2][c]);
+}
+function sidereal(t) {                                // local sidereal time, degrees
+  const d = t / 86400e3 + 2440587.5 - 2451545;
+  return (((280.46061837 + 360.98564736629 * d + SITE.lon) % 360) + 360) % 360;
+}
+const U = Math.atan(0.99664719 * Math.tan(SITE.lat * D2R));
+const RHO_S = 0.99664719 * Math.sin(U) + SITE.elev / 6378137 * Math.sin(SITE.lat * D2R);
+const RHO_C = Math.cos(U) + SITE.elev / 6378137 * Math.cos(SITE.lat * D2R);
+
+function place(ra, dec, km, t) {                      // Earth-centred -> seen from the site
+  const lst = sidereal(t) * D2R;
+  let v = [Math.cos(dec*D2R)*Math.cos(ra*D2R), Math.cos(dec*D2R)*Math.sin(ra*D2R), Math.sin(dec*D2R)];
+  let far = 1;
+  if (km) {
+    const k = 6378.137 / km;
+    v = [v[0] - k*RHO_C*Math.cos(lst), v[1] - k*RHO_C*Math.sin(lst), v[2] - k*RHO_S];
+    far = Math.hypot(...v); v = v.map(c => c / far);
+  }
+  const de = Math.asin(v[2]), h = lst - Math.atan2(v[1], v[0]), la = SITE.lat * D2R;
+  const alt = Math.asin(Math.sin(la)*Math.sin(de) + Math.cos(la)*Math.cos(de)*Math.cos(h));
+  const az = Math.atan2(-Math.cos(de)*Math.sin(h), Math.sin(de)*Math.cos(la) - Math.cos(de)*Math.cos(h)*Math.sin(la));
+  const q = Math.atan2(Math.sin(h), Math.tan(la)*Math.cos(de) - Math.sin(de)*Math.cos(h));
+  return { v, far, alt: alt*R2D, az: (az*R2D + 360) % 360, q: q*R2D };
+}
+function lift(alt) {                                  // refraction near the horizon, degrees
+  if (alt < -1.2) return 0;
+  return 1.02 / Math.tan((alt + 10.3 / (alt + 5.11)) * D2R) / 60;
+}
+function gap(a, b) {
+  const c = [a.v[1]*b.v[2]-a.v[2]*b.v[1], a.v[2]*b.v[0]-a.v[0]*b.v[2], a.v[0]*b.v[1]-a.v[1]*b.v[0]];
+  return Math.atan2(Math.hypot(...c), a.v[0]*b.v[0]+a.v[1]*b.v[1]+a.v[2]*b.v[2]) * R2D;
+}
+function sky(t) {
+  const o = {};
+  for (const n of ['sun', 'moon', 'jupiter', 'mars']) {
+    const r = sample(EPH[n], t);
+    o[n] = place(r[0], r[1], r[2], t);
+    if (n === 'moon') { o.moon.lit = r[3]; o.moon.diam = r[4] / o.moon.far / 3600; o.moon.limb = r[5] + 180; }
+  }
+  o.regulus = place(STAR.ra, STAR.dec, 0, t);
+  for (const n in o) o[n].seen = o[n].alt + lift(o[n].alt);
+  o.mj = gap(o.moon, o.jupiter); o.mm = gap(o.moon, o.mars); o.jm = gap(o.jupiter, o.mars); o.mr = gap(o.moon, o.regulus); o.jr = gap(o.jupiter, o.regulus);
+  return o;
+}
+function crossing(name, level, rising, from, to) {    // when a body passes an altitude
+  const f = t => sky(t)[name].alt - level;
+  for (let t = from; t < to; t += 600e3) {
+    if (rising ? f(t) < 0 && f(t+600e3) >= 0 : f(t) >= 0 && f(t+600e3) < 0) {
+      let a = t, b = t + 600e3;
+      for (let i = 0; i < 20; i++) { const m = (a+b)/2; ((f(m) < 0) === rising) ? a = m : b = m; }
+      return (a + b) / 2;
+    }
+  }
+  return null;
+}
+function halfway() {                                  // when Mars is as far from the Moon as from Jupiter
+  for (let t = DATA0; t <= DATA1; t += 60e3) { const s = sky(t); if (s.mm >= s.jm) return t; }
+  return null;
+}
+
+
+// ---- helpers ---------------------------------------------------------------
+const $ = id => document.getElementById(id);
+const local = t => new Date(t + EST);                 // read with getUTC*: gives EST
+const DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const est = (d, h, m = 0) => Date.UTC(2026, 11, d, h, m) - EST;
+function hm(t) {
+  const d = local(Math.round(t / 60e3) * 60e3), h = d.getUTCHours();
+  return (h % 12 || 12) + ':' + String(d.getUTCMinutes()).padStart(2, '0') + (h < 12 ? ' AM' : ' PM');
+}
+const dayText = t => DAYS[local(t).getUTCDay()] + ', December ' + local(t).getUTCDate();
+const field = t => new Date(t + EST).toISOString().slice(0, 16);
+const POINTS = ['north','north-northeast','northeast','east-northeast','east','east-southeast','southeast','south-southeast',
+  'south','south-southwest','southwest','west-southwest','west','west-northwest','northwest','north-northwest'];
+const point = az => POINTS[Math.round(az / 22.5) % 16];
+const NAME = { moon:'Moon', jupiter:'Jupiter', mars:'Mars', regulus:'Regulus' };
+const COLOR = { moon:'#f6f3e6', jupiter:'#ffd98a', mars:'#ff8a5c', regulus:'#8fd0ff' };
+const mix = (a, b, f) => a.map((c, i) => c + (b[i] - c) * f);
+const rgb = (c, a = 1) => `rgba(${c.map(Math.round).join(',')},${a})`;
+
+const SKY = [                                         // sun height, sky top, sky at horizon, snow
+  [-18, [11,18,48],   [27,38,82],    [38,50,84]],
+  [-12, [20,32,74],   [52,66,115],   [56,70,108]],
+  [-6,  [44,66,122],  [176,134,142], [104,118,152]],
+  [0,   [88,130,184], [240,204,176], [178,192,212]],
+  [8,   [70,132,196], [160,204,234], [226,234,242]] ];
+function skyColor(alt) {
+  if (alt <= -18) return SKY[0].slice(1);
+  for (let i = 1; i < SKY.length; i++) if (alt < SKY[i][0]) {
+    const f = (alt - SKY[i-1][0]) / (SKY[i][0] - SKY[i-1][0]);
+    return [1, 2, 3].map(k => mix(SKY[i-1][k], SKY[i][k], f));
+  }
+  return SKY[4].slice(1);
+}
+
+// The main stars of Leo: J2000 position moved to Dec 2026, and the lines between them.
+const LEO = [[152.093,11.967,2.6],[151.833,16.763,1.4],[154.993,19.842,2.1],[154.173,23.417,1.4],[148.191,26.007,1.3],
+  [146.463,23.774,1.6],[168.527,20.524,1.8],[177.265,14.572,2.1],[168.560,15.430,1.5]].map(([ra, dec, size]) => ({
+    ra: ra + (3.075 + 1.336*Math.sin(ra*D2R)*Math.tan(dec*D2R)) * 27 / 240,
+    dec: dec + 20.04*Math.cos(ra*D2R) * 27 / 3600, size }));
+const LEO_LINES = [[0,1],[1,2],[2,3],[3,4],[4,5],[2,6],[6,7],[7,8],[8,0],[6,8]];
+
+// ---- state -----------------------------------------------------------------
+let start = est(28, 22), stop = est(29, 8), now = start, running = false, last = 0;
+
+function fit(canvas) {
+  const r = canvas.getBoundingClientRect(), k = window.devicePixelRatio || 1;
+  const w = Math.round(r.width * k), h = Math.round(r.height * k);
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  const g = canvas.getContext('2d');
+  g.setTransform(k, 0, 0, k, 0, 0);
+  return [g, r.width, r.height];
+}
+const FONT = 'Bahnschrift,"DIN Alternate","Avenir Next",Avenir,"Segoe UI",sans-serif';
+
+// ---- sky picture -----------------------------------------------------------
+function drawSky(s) {
+  const [g, W, H] = fit($('sky')), close = $('view').value === 'close';
+  const [top, low, snow] = skyColor(s.sun.alt);
+  const grad = g.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, rgb(top)); grad.addColorStop(1, rgb(low));
+  g.fillStyle = grad; g.fillRect(0, 0, W, H);
+
+  // Aim halfway between the outer two objects (or Jupiter and Regulus) and keep "up" pointing up.
+  const dir = p => { const a = p.seen*D2R, z = p.az*D2R; return [Math.cos(a)*Math.sin(z), Math.cos(a)*Math.cos(z), Math.sin(a)]; };
+  const a = dir(close ? s.regulus : s.moon), b = dir(s.jupiter), c = a.map((x, i) => x + b[i]);
+  const az0 = Math.atan2(c[0], c[1]), alt0 = Math.atan2(c[2], Math.hypot(c[0], c[1]));
+  const scale = Math.min(W, H * 1.05) / ((close ? 11 : Math.max(34, s.mj * 1.3)) * D2R);
+  const xy = (az, alt) => {
+    const d = az*D2R - az0, e = alt*D2R;
+    const k = 2 / (1 + Math.sin(alt0)*Math.sin(e) + Math.cos(alt0)*Math.cos(e)*Math.cos(d));
+    return [W/2 + scale*k*Math.cos(e)*Math.sin(d), H*.53 - scale*k*(Math.cos(alt0)*Math.sin(e) - Math.sin(alt0)*Math.cos(e)*Math.cos(d))];
+  };
+  const at = p => xy(p.az, p.seen);
+
+  // Stars fade out as daylight comes.
+  const dark = Math.max(0, Math.min(1, (-s.sun.alt - 4) / 10));
+  if (dark > 0) {
+    const pts = LEO.map(q => { const p = place(q.ra, q.dec, 0, now); return xy(p.az, p.alt + lift(p.alt)); });
+    g.strokeStyle = `rgba(190,205,240,${.2*dark})`; g.lineWidth = 1; g.beginPath();
+    for (const [i, j] of LEO_LINES) { g.moveTo(...pts[i]); g.lineTo(...pts[j]); }
+    g.stroke();
+    pts.forEach(([x, y], i) => { g.fillStyle = `rgba(226,234,255,${.9*dark})`; g.beginPath(); g.arc(x, y, LEO[i].size, 0, 7); g.fill(); });
+  }
+
+  const M = at(s.moon), J = at(s.jupiter), R = at(s.mars), S = at(s.regulus);
+  if (close) {                                        // a typical 7-degree binocular view
+    g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = 1.5; g.beginPath();
+    g.arc((S[0]+J[0])/2, (S[1]+J[1])/2, 3.5*D2R*scale, 0, 7); g.stroke();
+    g.fillStyle = 'rgba(255,255,255,.85)'; g.font = '14px ' + FONT; g.textAlign = 'center';
+    g.fillText('Binocular view, 7° wide', (S[0]+J[0])/2, (S[1]+J[1])/2 + 3.5*D2R*scale + 20);
+  }
+
+  // Lines between the objects, with the gap written alongside.
+  const gapText = [];
+  const link = (p, q, deg, strong) => {
+    const L = Math.hypot(q[0]-p[0], q[1]-p[1]), u = [(q[0]-p[0])/L, (q[1]-p[1])/L], in1 = p === M ? moonR + 7 : 13;
+    if (L > in1 + 16) {
+      g.strokeStyle = strong ? 'rgba(255,255,255,.75)' : 'rgba(255,255,255,.35)'; g.lineWidth = strong ? 1.5 : 1;
+      g.beginPath(); g.moveTo(p[0]+u[0]*in1, p[1]+u[1]*in1); g.lineTo(q[0]-u[0]*13, q[1]-u[1]*13); g.stroke();
+    }
+    let n = [-u[1], u[0]]; const flip = strong ? n[0] < 0 : (S[0]-p[0])*n[0] + (S[1]-p[1])*n[1] > 0;   // keep clear of Regulus
+    if (flip) n = [-n[0], -n[1]];
+    const x = (p[0]+q[0])/2 + n[0]*14, y = (p[1]+q[1])/2 + n[1]*14 + 5;
+    const side = Math.abs(n[0]) > .35;
+    gapText.push([deg.toFixed(1) + '°', x, side ? y : y + (n[1] > 0 ? 8 : -8), side ? (n[0] > 0 ? 'left' : 'right') : 'center', strong]);
+  };
+  const moonR = Math.max(5, s.moon.diam / 2 * D2R * scale);
+  if (close) link(J, S, s.jr, true);
+  else { link(M, R, s.mm, true); link(J, R, s.jm, false); }
+
+  // Planets: points of light, so their size here only shows brightness.
+  const dot = (p, r, col) => {
+    const h = g.createRadialGradient(...p, 0, ...p, r*4.5); h.addColorStop(0, col + 'aa'); h.addColorStop(1, col + '00');
+    g.fillStyle = h; g.beginPath(); g.arc(...p, r*4.5, 0, 7); g.fill();
+    g.fillStyle = col; g.beginPath(); g.arc(...p, r, 0, 7); g.fill();
+  };
+  dot(J, 5, COLOR.jupiter); dot(R, 3.8, COLOR.mars); dot(S, 3.2, COLOR.regulus);
+
+  // Moon at true scale, lit side turned the way it appears from here.
+  const halo = g.createRadialGradient(...M, moonR, ...M, moonR*5);
+  halo.addColorStop(0, `rgba(246,243,230,${.12 + .22*dark})`); halo.addColorStop(1, 'rgba(246,243,230,0)');
+  g.fillStyle = halo; g.beginPath(); g.arc(...M, moonR*5, 0, 7); g.fill();
+  const th = (s.moon.limb - s.moon.q) * D2R, k = s.moon.lit / 100;
+  g.save(); g.translate(...M); g.rotate(Math.atan2(-Math.cos(th), -Math.sin(th)));
+  g.fillStyle = rgb(mix(top, [120,130,155], .35)); g.beginPath(); g.arc(0, 0, moonR, 0, 7); g.fill();
+  g.fillStyle = COLOR.moon; g.beginPath(); g.arc(0, 0, moonR, -Math.PI/2, Math.PI/2);
+  g.ellipse(0, 0, Math.abs(2*k-1)*moonR, moonR, 0, Math.PI/2, -Math.PI/2, k < .5); g.fill(); g.restore();
+
+  // Snow-covered ground, see-through so objects that have set still show.
+  g.beginPath();
+  for (let d = -80; d <= 80; d += 2) g[d === -80 ? 'moveTo' : 'lineTo'](...xy(az0*R2D + d, 0));
+  g.lineTo(W*3, H*4); g.lineTo(-W*2, H*4); g.closePath();
+  g.fillStyle = rgb(snow, .86); g.fill();
+  const groundInk = s.sun.alt > -3 ? '#16213a' : '#fff';
+  g.fillStyle = groundInk; g.font = '15px ' + FONT; g.textAlign = 'center';
+  ['North','Northeast','East','Southeast','South','Southwest','West','Northwest'].forEach((n, i) => {
+    const off = ((i*45 - az0*R2D + 540) % 360) - 180;
+    if (Math.abs(off) < 70) { const [x, y] = xy(i*45, 0); g.fillText(n, x, y + 24); }
+  });
+
+  // Names and gaps go last so nothing covers them.
+  const [eastX, eastY] = xy(az0*R2D - 20, 0), [westX, westY] = xy(az0*R2D + 20, 0);
+  for (const [text, x, y, align, strong] of gapText) {
+    const ground = eastY + (westY - eastY) * (x - eastX) / (westX - eastX);
+    g.font = (strong ? '600 19px ' : '15px ') + FONT; g.textAlign = align;
+    g.fillStyle = y > ground ? groundInk : '#fff'; g.fillText(text, x, y);
+  }
+  g.font = '600 16px ' + FONT;
+  const tag = (p, q, name, r) => {
+    const down = p[1] >= q[1]; g.textAlign = 'center';
+    g.fillStyle = q.seen < 0 ? groundInk : '#fff';
+    g.fillText(name, p[0], p[1] + (down ? r + 21 : -r - 10));
+  };
+  const under = (p, o) => { const q = [...o]; q.seen = p.seen; return q; };
+  tag(M, under(s.moon, R), 'Moon', moonR);
+  // Regulus sits beside the Jupiter-Mars line, so its name goes on the side away from it,
+  // and the name of Mars goes on the other side.
+  const L = Math.hypot(R[0]-J[0], R[1]-J[1]), n = [-(R[1]-J[1])/L, (R[0]-J[0])/L];
+  const away = (S[0]-J[0])*n[0] + (S[1]-J[1])*n[1] < 0 ? -1 : 1, nx = n[0]*away, ny = n[1]*away;
+  const beside = (p, o, name, x, y) => {
+    g.fillStyle = o.seen < 0 ? groundInk : '#fff';
+    const end = p[0] + Math.sign(x) * (16 + g.measureText(name).width);
+    if (Math.abs(x) > .5 && (end < 0 || end > W)) { x = 0; y = -1; }      // no room at the side: put it above
+    if (Math.abs(x) > .5) { g.textAlign = x > 0 ? 'left' : 'right'; g.fillText(name, p[0] + (x > 0 ? 12 : -12), p[1] + 6); }
+    else { g.textAlign = 'center'; g.fillText(name, p[0], p[1] + (y > 0 ? 25 : -14)); }
+  };
+  beside(S, s.regulus, 'Regulus', nx, ny); beside(R, s.mars, 'Mars', -nx, -ny);
+  const far = Math.hypot(J[0]-S[0], J[1]-S[1]);          // Jupiter's name goes on the side away from Regulus
+  beside(J, s.jupiter, 'Jupiter', (J[0]-S[0])/far, (J[1]-S[1])/far);
+  return { az: (az0*R2D + 360) % 360, alt: alt0*R2D };
+}
+
+// ---- height chart ----------------------------------------------------------
+const PAD = 8;                                        // half the slider thumb
+let chartKey = '', chartImage = null;
+function drawChart() {
+  const [g, W, H] = fit($('chart')), key = [start, stop, W, H, window.devicePixelRatio].join();
+  const X = t => PAD + (t - start) / (stop - start) * (W - 2*PAD), Y = alt => H - 26 - Math.max(0, alt) / 68 * (H - 40);
+  if (key !== chartKey) {
+    chartKey = key;
+    for (let x = 0; x < W; x += 2) {
+      const t = start + (x - PAD) / (W - 2*PAD) * (stop - start);
+      const col = skyColor(place(...sample(EPH.sun, Math.max(DATA0, Math.min(DATA1, t))), t).alt);
+      g.fillStyle = rgb(mix(col[0], [16,28,64], .35)); g.fillRect(x, 0, 3, H);
+    }
+    const hours = (stop - start) / 3600e3, every = [.25,.5,1,2,3,6].find(e => hours / e * 62 < W) || 6;
+    g.font = '13px ' + FONT; g.textAlign = 'center';
+    const mid = est(28, 0);
+    for (let t = mid + Math.ceil((start - mid) / (every*3600e3)) * every*3600e3; t <= stop; t += every*3600e3) {
+      g.fillStyle = 'rgba(255,255,255,.16)'; g.fillRect(X(t), 0, 1, H - 24);
+      if (X(t) > 28 && X(t) < W - 28) { g.fillStyle = '#fff'; g.fillText(every < 1 ? hm(t) : hm(t).replace(':00', ''), X(t), H - 8); }
+    }
+    g.fillStyle = 'rgba(255,255,255,.5)'; g.fillRect(0, H - 25, W, 1);
+    for (const n of ['mars', 'jupiter', 'moon']) {
+      let pen = false; g.strokeStyle = COLOR[n]; g.lineWidth = n === 'moon' ? 3 : 2; g.beginPath();
+      for (let i = 0; i <= 240; i++) {
+        const t = start + (stop - start) * i / 240, alt = place(...sample(EPH[n], t).slice(0, 3), t).alt;
+        if (alt < 0) { pen = false; continue; }
+        g[pen ? 'lineTo' : 'moveTo'](X(t), Y(alt)); pen = true;
+      }
+      g.stroke();
+    }
+    chartImage = document.createElement('canvas');
+    chartImage.width = $('chart').width; chartImage.height = $('chart').height;
+    chartImage.getContext('2d').drawImage($('chart'), 0, 0);
+  } else g.drawImage(chartImage, 0, 0, W, H);
+  g.fillStyle = '#fff'; g.fillRect(X(now) - 1, 0, 2, H - 24);
+  g.beginPath(); g.arc(X(now), 8, 7, 0, 7); g.fill();
+}
+
+// ---- words and numbers -----------------------------------------------------
+const RISE = {}, SET = {};
+for (const n of ['sun', 'moon', 'jupiter', 'mars', 'regulus']) {
+  const level = n === 'sun' || n === 'moon' ? -.833 : -.567;
+  RISE[n] = crossing(n, level, true, DATA0, DATA1); SET[n] = crossing(n, level, false, DATA0, DATA1);
+}
+const half = halfway();
+let highest = RISE.moon;
+for (let t = RISE.moon; t < SET.moon; t += 60e3) if (sky(t).moon.alt > sky(highest).moon.alt) highest = t;
+const dawn = crossing('sun', -12, true, DATA0, DATA1);
+const EVENTS = [
+  [RISE.jupiter, 'Jupiter rises'], [RISE.mars, 'Mars rises'],
+  [RISE.moon, `Moon rises, ${sky(RISE.moon).mm.toFixed(1)}° from Mars`],
+  [highest, `Moon at its highest, ${Math.round(sky(highest).moon.alt)}° up`],
+  [dawn, 'Sky starts to brighten'],
+  [RISE.sun, 'Sunrise'],
+  [SET.moon, 'Moon sets'],
+  [half, `Mars ${sky(half).mm.toFixed(1)}° from both the Moon and Jupiter`] ].sort((a, b) => a[0] - b[0]);
+
+for (const [t, text] of EVENTS) {
+  const li = document.createElement('li'), b = document.createElement('button'), tm = document.createElement('time'), sp = document.createElement('span');
+  b.type = 'button'; tm.textContent = hm(t); sp.textContent = text; b.append(tm, sp);
+  b.onclick = () => { halt(); goTo(t); };
+  li.append(b); $('times').append(li);
+}
+$('note').textContent = `The Moon moves about 13° east against the stars each day. Before dawn on December 27 it was 4° from Jupiter. It has since passed Regulus and Mars, ` +
+  `coming within 5.6° of Mars at 7:39 AM on December 28, just after sunrise. So on this night the gaps only grow: from Mars, ${sky(RISE.moon).mm.toFixed(1)}° at moonrise and ${sky(est(29, 7)).mm.toFixed(1)}° by 7 AM. ` +
+  `The three make a long, bent line with Mars in the middle, best seen from about 1 AM until dawn. Jupiter and Regulus, ${sky(est(29, 3)).jr.toFixed(1)}° apart, fit together in binoculars.`;
+$('site').textContent = `${SITE.lat}, ${SITE.lon}`;
+
+const GAPS = [['mm', 'Moon and Mars'], ['mj', 'Moon and Jupiter'], ['jm', 'Jupiter and Mars'], ['mr', 'Moon and Regulus'], ['jr', 'Jupiter and Regulus']];
+$('gaps').innerHTML = GAPS.map(([k, n]) => `<tr><th scope="row">${n}</th><td class="n" id="${k}d"></td><td class="n" id="${k}s"></td><td class="n" id="${k}w"></td></tr>`).join('');
+$('where').innerHTML = Object.keys(NAME).map(n => `<tr><th scope="row">${NAME[n]}</th><td id="${n}h"></td><td id="${n}a"></td><td>${hm(RISE[n])}</td><td>${hm(SET[n])}</td></tr>`).join('');
+
+function draw() {
+  const s = sky(now), aim = drawSky(s);
+  drawChart();
+  $('clock').textContent = hm(now); $('day').textContent = dayText(now);
+  $('look').textContent = s.moon.seen < 0 && s.jupiter.seen < 0 && s.mars.seen < 0 ? 'The Moon, Mars and Jupiter are below the horizon'
+    : `Looking ${point(aim.az)}, ${Math.max(0, Math.round(aim.alt))}° up`;
+  $('moonaz').textContent = `Moon azimuth ${s.moon.az.toFixed(1)}°, ` +
+    (s.moon.seen > 0 ? `${Math.round(s.moon.seen)}° up` : 'below the horizon');
+  for (const [k] of GAPS) {
+    $(k + 'd').textContent = s[k].toFixed(2) + '°';
+    $(k + 's').textContent = Math.round(s[k] * 3600).toLocaleString('en-US');
+    $(k + 'w').textContent = (s[k] / s.moon.diam).toFixed(1);
+  }
+  for (const n in NAME) {
+    const up = s[n].seen > 0;
+    $(n + 'h').textContent = up ? Math.round(s[n].seen) + '° up' : 'Below horizon';
+    $(n + 'a').textContent = up ? `${s[n].az.toFixed(1)}° ${point(s[n].az)}` : '–';
+  }
+  $('scrub').value = now; $('scrub').setAttribute('aria-valuetext', hm(now) + ', ' + dayText(now));
+}
+
+// ---- controls --------------------------------------------------------------
+function range(a, b) {
+  start = a; stop = b; $('from').value = field(a); $('to').value = field(b);
+  $('scrub').min = a; $('scrub').max = b; $('msg').textContent = '';
+  now = Math.max(a, Math.min(b, now));
+}
+function goTo(t) {                                    // widen the range if t is outside it
+  now = t; range(Math.min(start, Math.floor(t / 1800e3) * 1800e3), Math.max(stop, Math.ceil(t / 1800e3) * 1800e3)); draw();
+}
+let oldSpeed = null;                                  // speed to go back to after "Show now"
+function halt() {
+  running = false; $('run').textContent = 'Start';
+  if (oldSpeed) { $('speed').value = oldSpeed; oldSpeed = null; }
+}
+$('speed').onchange = () => { oldSpeed = null; };
+function tick(ts) {
+  if (!running) return;
+  now += Math.min(ts - last, 250) * +$('speed').value; last = ts;
+  if (now >= stop) { if ($('loop').checked) now = start; else { now = stop; halt(); } }
+  draw();
+  if (running) requestAnimationFrame(tick);
+}
+$('run').onclick = () => {
+  if (running) return halt();
+  if (!readRange()) return;
+  if (now >= stop) now = start;
+  running = true; $('run').textContent = 'Stop'; last = performance.now(); requestAnimationFrame(tick);
+};
+function readRange() {
+  const a = Date.parse($('from').value + 'Z') - EST, b = Date.parse($('to').value + 'Z') - EST;
+  let m = '';
+  if (isNaN(a) || isNaN(b)) m = 'Enter both a start time and a stop time.';
+  else if (a < DATA0 || b > DATA1) m = 'Choose times between 4:00 PM on December 28 and 10:00 PM on December 29.';
+  else if (b - a < 60e3) m = 'The stop time must be later than the start time.';
+  $('msg').textContent = m;
+  if (m) { halt(); return false; }
+  if (a !== start || b !== stop) { const moved = a !== start; range(a, b); if (moved) now = a; draw(); }
+  return true;
+}
+$('from').onchange = $('to').onchange = readRange;
+$('scrub').oninput = () => { halt(); now = +$('scrub').value; draw(); };
+$('view').onchange = draw;
+$('now').onclick = () => {
+  const t = Date.now();
+  if (t < DATA0 || t > DATA1) { $('msg').textContent = 'This page covers 4:00 PM on December 28 to 10:00 PM on December 29, 2026.'; return; }
+  halt(); oldSpeed = $('speed').value; $('speed').value = '1'; goTo(t); $('run').click();
+};
+for (const id of ['from', 'to']) { $(id).min = field(DATA0); $(id).max = field(DATA1); }
+addEventListener('resize', draw);
+range(start, stop); draw();
+</script>
+</body>
+</html>
